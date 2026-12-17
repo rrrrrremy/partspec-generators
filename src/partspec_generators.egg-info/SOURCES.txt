@@ -19,6 +19,7 @@ src/partspec_generators.egg-info/requires.txt
 src/partspec_generators.egg-info/top_level.txt
 src/partspec_generators/families/__init__.py
 src/partspec_generators/families/_heat_set_insert.py
+src/partspec_generators/families/_jaw.py
 src/partspec_generators/families/_layout.py
 src/partspec_generators/families/_rails_multicore.py
 src/partspec_generators/families/_sprocket.py
@@ -42,4 +43,5 @@ src/partspec_generators/families/transmission.py
 src/partspec_generators/families/vslot_hardware.py
 tests/default_geometry.json
 tests/test_generators.py
+tests/test_jaw.py
 tests/test_sprocket.py

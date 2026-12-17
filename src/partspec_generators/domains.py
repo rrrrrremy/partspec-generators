@@ -14,6 +14,12 @@ a shared registry.
 
 
 GENERATOR_DOMAINS = {
+    "jaw_coupling": {"cases": [
+        {"size": ["L035"], "bore_a_mm": [3], "bore_b_mm": [3]},
+        {"size": ["L050", "L070", "L075", "L090"], "bore_a_mm": [6], "bore_b_mm": [6]},
+        {"size": ["L095", "L099", "L100"], "bore_a_mm": [12], "bore_b_mm": [12]},
+        {"size": ["L110", "L150"], "bore_a_mm": [16], "bore_b_mm": [16]},
+    ], "source": "Lovejoy JW-24 and JW-25, Style 1 L Type, metric bores default to size minimum."},
     "sprocket_iso606": {"cases": [{"chain": ["05B", "06B", "08B", "10B", "12B", "#25", "#35", "#40", "#50", "#60"], "teeth": [15], "bore_mm": [10]}],
                         "source": "ISO 606:2004 Table 1 and §§5.3–5.6. Default teeth and bore from iwis 81005361."},
     "anderson_powerpole_pak": {'cases': [{'shell': ['plug', 'receptacle']}], 'source': 'Plug or receptacle shell.'},

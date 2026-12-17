@@ -31,7 +31,7 @@ def test_default_geometry(name):
     assert shape.is_valid
     solids = shape.solids()
     assert solids and all(s.is_valid and s.volume > 0 for s in solids)
-    assert len(solids) == (10 if name == "drag_chain" else 1)
+    assert len(solids) == {"drag_chain": 10, "jaw_coupling": 3}.get(name, 1)
     bounds = shape.bounding_box()
     expected = BASELINE[name]
     assert [*bounds.min, *bounds.max] == pytest.approx(expected["bbox"], rel=1e-6, abs=1e-12)

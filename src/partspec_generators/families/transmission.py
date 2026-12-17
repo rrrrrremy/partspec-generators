@@ -1,4 +1,4 @@
-"""Transmission family: timing pulleys, spur gears, sprockets and rigid couplings.
+"""Transmission family: timing pulleys, spur gears, sprockets and shaft couplings.
 
 Except for grooved GT2-2M, MXL and XL stock, timing pulleys are clearance envelopes. Spur gears
 use the unshifted ISO 53 rack; bore and face width are custom dimensions.
@@ -30,6 +30,7 @@ from build123d import (
 from ..generators_extended import GT2_PITCH, GT2_PROFILE_URL, GT2_TOOTH_HEIGHT, _gt2_inner_wire
 from ..metadata import utc_now_iso
 from ..dimensions import Dimension, Invariant, PartSpec
+from ._jaw import ROWS as JAW_ROWS, gen_jaw_coupling, jaw_spec
 from ._sprocket import CHAINS, gen_sprocket, sprocket_spec
 
 
@@ -632,6 +633,12 @@ def timing_pulley_domain() -> dict:
 
 
 GENERATORS = {
+    "jaw_coupling": {
+        "fn": gen_jaw_coupling,
+        "description": "Lovejoy L-type jaw shaft coupling with solid-center elastomer spider and two plain bores (envelope)",
+        "params": {"size": list(JAW_ROWS), "bore_a_mm": "float", "bore_b_mm": "float"},
+        "fidelity": "envelope",
+    },
     "sprocket_iso606": {
         "fn": gen_sprocket,
         "description": "ISO 606 simplex roller-chain plate sprocket (chainring), B series or ANSI, custom bore",
@@ -665,6 +672,7 @@ GENERATORS = {
 }
 
 SPEC_TABLES = {
+    "jaw_coupling": jaw_spec,
     "sprocket_iso606": sprocket_spec,
     "timing_pulley_std": timing_pulley_spec,
     "spur_gear_iso": spur_gear_spec,
