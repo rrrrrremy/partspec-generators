@@ -14,6 +14,14 @@ a shared registry.
 
 
 GENERATOR_DOMAINS = {
+    "one_way_bearing": {"cases": [{"size": [
+        "HF0406", "HF0612", "HF0812", "HF1012", "HF1216", "HF1416",
+        "HF1616", "HF1816", "HF2016", "HF2520", "HF3020", "HF3520",
+        "HFL0408", "HFL0615", "HFL0822", "HFL1022", "HFL1226", "HFL1426",
+        "HFL1626", "HFL1826", "HFL2026", "HFL2530", "HFL3030", "HFL3530",
+        "CSK8", "CSK12", "CSK15", "CSK17", "CSK20", "CSK25",
+        "CSK30", "CSK35", "CSK40",
+    ]}], "source": "Midland HF/HFL p. 1 and Stieber CSK p. 15."},
     "universal_joint": {"cases": [
         {"size": ["16-B6"], "form": ["E", "D"], "bore_mm": [6]},
         {"size": ["16-B8"], "form": ["E", "D"], "bore_mm": [8]},

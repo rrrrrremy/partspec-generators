@@ -30,6 +30,7 @@ from build123d import (
 from ..generators_extended import GT2_PITCH, GT2_PROFILE_URL, GT2_TOOTH_HEIGHT, _gt2_inner_wire
 from ..metadata import utc_now_iso
 from ..dimensions import Dimension, Invariant, PartSpec
+from ._freewheel import ROWS as FREEWHEEL_ROWS, freewheel_spec, gen_one_way_bearing
 from ._universal import ROWS as JOINT_ROWS, gen_universal_joint, joint_spec
 from ._jaw import ROWS as JAW_ROWS, gen_jaw_coupling, jaw_spec
 from ._sprocket import CHAINS, gen_sprocket, sprocket_spec
@@ -634,6 +635,12 @@ def timing_pulley_domain() -> dict:
 
 
 GENERATORS = {
+    "one_way_bearing": {
+        "fn": gen_one_way_bearing,
+        "description": "One-way bearing / freewheel, HF and HFL drawn cup roller clutches or plain CSK sprag ball bearings",
+        "params": {"size": list(FREEWHEEL_ROWS)},
+        "fidelity": "envelope",
+    },
     "universal_joint": {
         "fn": gen_universal_joint,
         "description": "DIN 808 universal joint (Cardan / U-joint), single E or double D, plain H7 bores, straight envelope",
@@ -679,6 +686,7 @@ GENERATORS = {
 }
 
 SPEC_TABLES = {
+    "one_way_bearing": freewheel_spec,
     "universal_joint": joint_spec,
     "jaw_coupling": jaw_spec,
     "sprocket_iso606": sprocket_spec,

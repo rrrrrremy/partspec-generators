@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "partspec-generators"
-version = "0.1.4"
+version = "0.1.5"
 description = "Local parametric mechanical parts and mounting datums for build123d"
 readme = "README.md"
 license = "MIT"
