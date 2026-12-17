@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "partspec-generators"
+version = "0.1.0"
+description = "Local parametric mechanical parts and mounting datums for build123d"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+dependencies = ["build123d==0.13.0", "cadquery-ocp-novtk==8.0.1.1.0", "numpy>=2"]
+
+[project.optional-dependencies]
+test = ["pytest>=8"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
