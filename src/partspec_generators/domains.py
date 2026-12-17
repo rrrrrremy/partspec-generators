@@ -14,6 +14,27 @@ a shared registry.
 
 
 GENERATOR_DOMAINS = {
+    "universal_joint": {"cases": [
+        {"size": ["16-B6"], "form": ["E", "D"], "bore_mm": [6]},
+        {"size": ["16-B8"], "form": ["E", "D"], "bore_mm": [8]},
+        {"size": ["16-B10"], "form": ["E", "D"], "bore_mm": [10]},
+        {"size": ["22-B10"], "form": ["E", "D"], "bore_mm": [10]},
+        {"size": ["22-B12"], "form": ["E", "D"], "bore_mm": [12]},
+        {"size": ["25-B12"], "form": ["E", "D"], "bore_mm": [12]},
+        {"size": ["25-B16"], "form": ["E", "D"], "bore_mm": [16]},
+        {"size": ["28-B14"], "form": ["E", "D"], "bore_mm": [14]},
+        {"size": ["32-B16"], "form": ["E", "D"], "bore_mm": [16]},
+        {"size": ["32-B20"], "form": ["E", "D"], "bore_mm": [20]},
+        {"size": ["36-B18"], "form": ["E", "D"], "bore_mm": [18]},
+        {"size": ["42-B20"], "form": ["E", "D"], "bore_mm": [20]},
+        {"size": ["42-B25"], "form": ["E", "D"], "bore_mm": [25]},
+        {"size": ["45-B22"], "form": ["E", "D"], "bore_mm": [22]},
+        {"size": ["50-B25"], "form": ["E", "D"], "bore_mm": [25]},
+        {"size": ["50-B30"], "form": ["E", "D"], "bore_mm": [30]},
+        {"size": ["58-B30"], "form": ["E", "D"], "bore_mm": [30]},
+        {"size": ["58-B32"], "form": ["E", "D"], "bore_mm": [32]},
+        {"size": ["70-B35"], "form": ["E", "D"], "bore_mm": [35]},
+    ], "source": "Elesa+Ganter DIN 808 p. 2, steel friction bearing, B bores (EG/DG)."},
     "jaw_coupling": {"cases": [
         {"size": ["L035"], "bore_a_mm": [3], "bore_b_mm": [3]},
         {"size": ["L050", "L070", "L075", "L090"], "bore_a_mm": [6], "bore_b_mm": [6]},

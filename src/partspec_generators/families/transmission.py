@@ -30,6 +30,7 @@ from build123d import (
 from ..generators_extended import GT2_PITCH, GT2_PROFILE_URL, GT2_TOOTH_HEIGHT, _gt2_inner_wire
 from ..metadata import utc_now_iso
 from ..dimensions import Dimension, Invariant, PartSpec
+from ._universal import ROWS as JOINT_ROWS, gen_universal_joint, joint_spec
 from ._jaw import ROWS as JAW_ROWS, gen_jaw_coupling, jaw_spec
 from ._sprocket import CHAINS, gen_sprocket, sprocket_spec
 
@@ -633,6 +634,12 @@ def timing_pulley_domain() -> dict:
 
 
 GENERATORS = {
+    "universal_joint": {
+        "fn": gen_universal_joint,
+        "description": "DIN 808 universal joint (Cardan / U-joint), single E or double D, plain H7 bores, straight envelope",
+        "params": {"size": list(JOINT_ROWS), "form": ["E", "D"], "bore_mm": "float"},
+        "fidelity": "envelope",
+    },
     "jaw_coupling": {
         "fn": gen_jaw_coupling,
         "description": "Lovejoy L-type jaw shaft coupling with solid-center elastomer spider and two plain bores (envelope)",
@@ -672,6 +679,7 @@ GENERATORS = {
 }
 
 SPEC_TABLES = {
+    "universal_joint": joint_spec,
     "jaw_coupling": jaw_spec,
     "sprocket_iso606": sprocket_spec,
     "timing_pulley_std": timing_pulley_spec,
