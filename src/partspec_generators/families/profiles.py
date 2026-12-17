@@ -293,7 +293,8 @@ def gen_tslot_metric_profile(
             fidelity_note="Measured section with simplified small blends and reliefs.",
         )
         manifest["supplier"].update(datasheet_url=url, tier="clean_room_envelope")
-        manifest["provenance"].update(geometry_fidelity="detailed", geometry_source=f"Motedis STEP measurements, {url}")
+        manifest["provenance"].update(geometry_fidelity="detailed", geometry_source=f"Motedis STEP measurements, {url}",
+                                      approximated_features=["Simplified small blends and reliefs"])
         manifest["envelope"]["mass_g_est"] = round(face.area * length_mm * .0027, 2)
         return shape, manifest
 
@@ -365,35 +366,10 @@ def gen_tslot_corner_bracket(series: str = "20", leg_mm: float | None = None) ->
         raise ValueError(f"Only the drawn {leg:g} mm leg is supported")
     model, page = _BRACKET_DRAWINGS[series]
     hole_r = hole_d / 2.0
-    # Trace one half of the inside contour, then reflect across x = z.
-    # HBLTS5 exposes the split boss. The larger section covers it with a ramp.
-    small = series == "20"
-    contour = [(leg, thickness)]
-    if small:
-        contour += [(19, 5), (15.5, 8.5), (18, 11), (16.5, 12.5),
-                    (14, 10), (12.6, 11.4)]
-    else:
-        contour += [(32, 9), (31, 9.5)]
-
     with BuildPart() as bp:
-        with BuildSketch(Plane.XZ) as section:
-            Polygon((0, 0), (leg, 0), *contour,
-                    *((z, x) for x, z in reversed(contour)), (0, leg), align=None)
-            # Leave both full seating planes and their common datum edge sharp.
-            fillet([v for v in section.vertices() if v.X > 0 and v.Y > 0], radius=0.35)
-            inset, reach, radius = (3, 15, 1.2) if small else (5, 30, 2.3)
-            with BuildSketch(mode=Mode.SUBTRACT) as pocket:
-                Polygon((inset, inset), (reach, inset), (inset, reach), align=None)
-                fillet(pocket.vertices(), radius=radius)
-            if not small:
-                # Diagonal support from the heel to the split transverse boss.
-                Polygon((3, 6), (10.5, 13.5), (13.5, 10.5), (6, 3), align=None)
-                with Locations((12, 12)):
-                    Circle(4)
-                Polygon((12.6, 11.4), (16.6, 15.4), (15.4, 16.6), (11.4, 12.6),
-                        align=None, mode=Mode.SUBTRACT)
-            with Locations((12, 12)):
-                Circle(2.1, mode=Mode.SUBTRACT)
+        with BuildSketch(Plane.XZ):
+            Polygon((0, 0), (leg, 0), (leg, thickness), (thickness, thickness),
+                    (thickness, leg), (0, leg), align=None)
         extrude(amount=width / 2.0, both=True)
         # One bolt hole through each leg, normal to the face that seats on the extrusion.
         with Locations((offset, 0.0, thickness / 2.0)):
@@ -417,7 +393,7 @@ def gen_tslot_corner_bracket(series: str = "20", leg_mm: float | None = None) ->
         generator="tslot_corner_bracket",
         params={"series": series, "leg_mm": leg},
         length_mm=leg,
-        fidelity_note="Extruded HBLTS profile with nominal mounting dimensions. Allow for estimated reinforcement contours when checking inside-corner clearance.",
+        fidelity_note="Mounting legs only. Inside reinforcement and transverse boss omitted. Do not infer interior clearance.",
         holes=[
             {"id": "bolt_horizontal_leg", "center_mm": [offset, 0.0, thickness / 2.0], "axis": [0.0, 0.0, 1.0],
              "diameter_mm": hole_d, "depth_mm": thickness, "hole_type": "through",
@@ -435,10 +411,8 @@ def gen_tslot_corner_bracket(series: str = "20", leg_mm: float | None = None) ->
         origin="Outer corner at the origin; legs run along +X and +Z, width along Y.",
     )
     manifest["provenance"]["approximated_features"] = [
-        "Diagonal web thickness and rounded triangular pocket dimensions",
-        "Reinforcing rib and split boss contours",
-        "Leg transitions and edge radii",
-    ]
+        "Edge radii omitted along with the reinforcement and transverse boss."]
+    manifest["frame"]["mating_face"] = "seat_horizontal_leg"
     return shape, manifest
 
 

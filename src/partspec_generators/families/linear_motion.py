@@ -117,16 +117,6 @@ CARRIAGES = {
 }
 
 
-def _carriage_section(d, length, inset, bevel):
-    w, top = d.W / 2 - inset, d.H - inset
-    with BuildPart() as section:
-        with BuildSketch(Plane.YZ):
-            Polygon((-w, d.H1), (w, d.H1), (w, top - bevel), (w - bevel, top),
-                    (bevel - w, top), (-w, top - bevel), align=None)
-        extrude(amount=length / 2, both=True)
-    return section.part
-
-
 def gen_mgn_carriage(model: str = "MGN12H") -> tuple[Shape, dict]:
     if model not in CARRIAGES:
         raise ValueError(f"Unsupported HIWIN carriage: {model}")
@@ -134,19 +124,8 @@ def gen_mgn_carriage(model: str = "MGN12H") -> tuple[Shape, dict]:
     height = d.H - d.H1
     channel = d.HR - d.H1
     centers = [(x, y, d.H) for x in (-d.C / 2, d.C / 2) for y in (-d.B / 2, d.B / 2)]
-    # Nest the three profiles so the smaller ones extend beyond the steel at both ends.
-    shape = _carriage_section(d, d.L1, 0, .06 * height)
-    shape += _carriage_section(d, d.L - .22 * height, .025 * height, .13 * height)
-    shape += _carriage_section(d, d.length, .055 * height, .12 * height)
+    shape = Pos(0, 0, d.H1) * Box(d.length, d.W, height, align=ABOVE)
     shape -= Pos(0, 0, d.H1) * Box(d.length + 2, d.WR, channel, align=ABOVE)
-    for side in (-1, 1):
-        flank = side * d.WR / 2
-        for level in (.51, .61):
-            shape -= Pos(0, flank - side * .07 * channel, d.H1 + level * channel) * Cylinder(
-                .16 * channel, d.length + 2, rotation=(0, 90, 0))
-        shape -= Pos(0, flank, d.H1 + .2 * channel) * Box(d.length + 2, .07 * channel, .05 * channel)
-    shape -= Pos(d.length / 2, 0, (d.H + d.HR) / 2) * Cylinder(
-        .6 if d.WR < 15 else 1, .6 * height, rotation=(0, 90, 0))
     for x, y, z in centers:
         shape -= Pos(x, y, z - d.depth) * Cylinder(d.M / 2, d.depth, align=ABOVE)
 
@@ -170,11 +149,7 @@ def gen_mgn_carriage(model: str = "MGN12H") -> tuple[Shape, dict]:
                    "diameter_mm": d.M, "thread_spec": thread}],
         generator="mgn_carriage", params={"model": model})
     manifest["provenance"]["approximated_features"] = [
-        "Fused steel body, caps and seals with estimated steps, bevels and seal thickness",
-        "Seal envelope absorbs end screws and lips, side relief omitted",
-        "Rectangular rail clearance with estimated paired circular raceway arcs and recessed retainer lines",
-        "Balls and return circuits omitted", "Nominal cylindrical threads",
-        "Blind lubrication port with estimated position and depth, MGN15 diameter estimated, no nipple"]
+        "Nominal cylindrical threads. Caps, seals, raceways and lubrication port omitted."]
     return shape, manifest
 
 

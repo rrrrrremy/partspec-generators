@@ -87,7 +87,7 @@ def gen_iso4762_shcs(size: str = "M4", length_mm: float = 16.0, threaded: bool =
         raise ValueError(f"Unsupported ISO 4762 size {size!r}; choose from {sorted(ISO4762_TABLE)}")
     d_nom, head_d, head_h, hex_s, pitch, clr_d = ISO4762_TABLE[size_u]
     length_mm = float(length_mm)
-    shape, _ = gen_iso4762_shcs_full(size_u, length_mm)
+    shape, detailed = gen_iso4762_shcs_full(size_u, length_mm)
     part_id = f"iso4762-{size_u.lower()}x{length_mm:g}-shcs"
     density_steel_g_mm3 = 0.00785
     manifest = {
@@ -113,6 +113,7 @@ def gen_iso4762_shcs(size: str = "M4", length_mm: float = 16.0, threaded: bool =
             "geometry_source": "PartSpec ISO 4762 parametric generator (build123d)",
             "tolerance_mm": 0.01,
             "verified_at": utc_now_iso(),
+            "approximated_features": detailed["provenance"]["approximated_features"],
             "notes": "Nominal shank and head envelope with a hex socket. The helical thread is omitted.",
         },
         "frame": {

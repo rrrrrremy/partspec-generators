@@ -24,7 +24,7 @@ GENERATOR_DOMAINS = {
     "anderson_sb50": {'cases': [{}], 'source': 'One housing; no variant axis.'},
     "anderson_sbs50": {'cases': [{'pair': [False, True]}], 'source': 'Single housing or the mated pair.'},
     "anderson_sbs75x": {'cases': [{'pair': [False, True]}], 'source': 'Single housing or the mated pair.'},
-    "blade_fuse": {'cases': [{'size': ['maxi', 'micro2', 'micro3', 'mini', 'regular']}], 'source': 'ISO 8820-3 blade fuse sizes.'},
+    "blade_fuse": {'cases': [{'size': ['maxi', 'mini', 'regular']}], 'source': 'ISO 8820-3 blade fuse sizes.'},
     "cap_nut_metric": {'cases': [{'size': ['M10', 'M12', 'M14', 'M16', 'M20', 'M24', 'M4', 'M5', 'M6', 'M8']}], 'source': 'DIN 1587 cap nut sizes.'},
     "cartridge_fuse": {'cases': [{'size': ['5x20', '6.3x32']}], 'source': 'IEC 60127-2 5x20 and 6.3x32 links.'},
     "deep_groove_ball_bearing": {'cases': [{'code': ['16002',

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: CC0-1.0
-"""Split aluminum SK and SHF shaft supports, without installed screws."""
+"""SK and SHF shaft support envelopes without pinch drillings."""
 
 import math
 from typing import Any, NamedTuple
@@ -61,29 +61,14 @@ _SHF = {
     30: Flange(80, 30, 12, 50, 46, 64, 9, 22, 2.5, 21, 6),
 }
 
-# Tap drill, clearance, SK socket head recess, SHF head relief.
-_DRILLS = {4: (3.3, 4.5, 7.5, 9), 5: (4.2, 5.5, 9, 10), 6: (5, 6.6, 10.5, 12)}
-
-
-def _pinch(body: Shape, size: int, y: float, z: float, seat_x: float, *, flanged: bool) -> Shape:
-    tap, clearance, recess, relief = _DRILLS[size]
-    reach = body.bounding_box().size.X / 2 + 1
-    for x, diameter, direction in [(0, tap, -1), (0, clearance, 1), (seat_x, relief if flanged else recess, 1)]:
-        plane = Plane(origin=(x, y, z), z_dir=(direction, 0, 0))
-        body -= Solid.make_cylinder(diameter / 2, reach, plane)
-    return body
-
-
-def _upright(d: int, s: Upright, slot: float) -> Shape:
+def _upright(d: int, s: Upright) -> Shape:
     body = Pos(Z=s.foot / 2) * Box(s.width, s.depth, s.foot)
     body += Pos(Z=s.height / 2) * Box(s.post, s.depth, s.height)
     # Round the two roots, the shoulders of the foot and the two upper lugs.
     edges = [e for e in body.edges().filter_by(Axis.Y) if e.center().Z > 0]
     body = fillet(edges, radius=s.foot / 5)
     body -= Pos(Z=s.h) * Cylinder(d / 2, s.depth + 2, rotation=(90, 0, 0))
-    body -= Pos(Z=s.height) * Box(slot, s.depth + 2, 2 * (s.height - s.h))
-    z = (s.height + s.h + d / 2) / 2
-    return _pinch(body, s.clamp, 0, z, s.post / 2 - s.clamp, flanged=False)
+    return body
 
 
 def _flanged(d: int, s: Flange) -> Shape:
@@ -99,7 +84,7 @@ def _flanged(d: int, s: Flange) -> Shape:
     body += Pos(0, -reach / 2, s.depth / 2) * Box(s.ears, reach, s.depth)
     body -= Pos(Z=s.depth / 2) * Cylinder(d / 2, s.depth + 2)
     body -= Pos(0, -reach / 2, s.depth / 2) * Box(s.slot, reach + 1, s.depth + 2)
-    return _pinch(body, s.clamp, -s.offset, (s.foot + s.depth) / 2, s.ears / 2, flanged=True)
+    return body
 
 
 def gen_linear_shaft_support(code: str = "SK12") -> tuple[Shape, dict[str, Any]]:
@@ -108,13 +93,11 @@ def gen_linear_shaft_support(code: str = "SK12") -> tuple[Shape, dict[str, Any]]
     if code.startswith("SK"):
         d = int(code[2:])
         s = _SK[d]
-        slot = 1.5 if d <= 16 else 2
-        body = _upright(d, s, slot)
+        body = _upright(d, s)
         style, url, face = "upright", _SK_URL, "base_plane"
         axis, location = [0, 1, 0], dict(center_mm=[0, 0, s.h])
         contact = [0, 0, 0]
-        detail = (f"Estimated R{s.foot / 5:g} foot and post rounds, {slot:g} mm slit, "
-                  "pinch centered above bore, socket recess one nominal screw diameter deep.")
+        detail = f"Estimated R{s.foot / 5:g} foot and post rounds. SK slit omitted."
     else:
         d = int(code[3:])
         s = _SHF[d]
@@ -123,20 +106,17 @@ def gen_linear_shaft_support(code: str = "SK12") -> tuple[Shape, dict[str, Any]]
         axis, location = [0, 0, 1], dict(origin_mm=[0, 0, 0], center_mm=[0, 0, s.depth / 2])
         contact = [0, (s.boss + d) / 4, 0]
         detail = ("Straight cylindrical collar with flat ears, no casting draft or D1 end relief. "
-                  "Pinch midway above flange with head relief to ear face.")
+                  "Flange corner rounds simplified.")
     holes = []
     for i, x in enumerate((-s.pitch / 2, s.pitch / 2), 1):
         body -= Pos(x, 0, s.foot / 2) * Cylinder(s.hole / 2, s.foot + 2)
         hole = _hole(f"mount_{i}", x, 0, s.foot / 2, 1, s.hole, s.foot)
         hole["origin_mm"] = [x, 0, 0]
         holes.append(hole)
-    tap, clearance, recess, relief = _DRILLS[s.clamp]
-    seat = recess if style == "upright" else relief
-    notes = (f"Nominal aluminum body, M{s.clamp} clamp screw omitted. Estimated Ø{tap:g} tap drill, "
-             f"Ø{clearance:g} clearance and Ø{seat:g} head cut, no thread helices or edge breaks. " + detail)
+    notes = "Shaft and mounting interfaces only. Pinch drillings and hardware omitted. " + detail
     manifest = _manifest(
         part_id=f"{code.lower()}-shaft-support", name=f"{code} {style.title()} Shaft Support",
-        summary=f"Aluminum {style} split support for a Ø{d} mm linear shaft, {s.pitch} mm mounting pitch.",
+        summary=f"Aluminum {style} support envelope for a Ø{d} mm linear shaft, {s.pitch} mm mounting pitch.",
         category="motion", subcategory="shaft_support", standards=[],
         tags=[code, code.lower(), "shaft support", "linear shaft holder", "shaft end support", style, f"{d}mm"],
         supplier=dict(name="Generic aluminum shaft support", mpn=code, sku=None, tier="clean_room_envelope",
@@ -146,17 +126,17 @@ def gen_linear_shaft_support(code: str = "SK12") -> tuple[Shape, dict[str, Any]]
         holes=holes, patterns=[dict(id="mount_pair", kind="linear", center_mm=[0, 0, 0], axis=[0, 0, 1],
                                    pitch_mm=s.pitch, count=2, diameter_mm=s.hole)],
         shafts=[dict(id="shaft_axis", kind="shaft_bore", axis=axis, **location,
-                     diameter_mm=d, length_mm=s.depth, spec=f"Ø{d} mm split bore")],
+                     diameter_mm=d, length_mm=s.depth, spec=f"Ø{d} mm shaft bore")],
         mass_g=body.volume * 0.0027, generator=_GEN, params={"code": code}, tolerance=0.02,
     )
-    manifest["provenance"].update(geometry_fidelity="detailed", approximated_features=[
-        detail, "Pinch screw omitted, simplified drills and head seat, no threads or minor chamfers.",
+    manifest["provenance"].update(geometry_fidelity="envelope", approximated_features=[
+        detail,
     ])
     return body, manifest
 
 
-GENERATORS = {_GEN: {"fn": gen_linear_shaft_support, "fidelity": "detailed",
-                     "description": "SK upright and SHF flanged split linear shaft supports", "params": _PARAMS}}
+GENERATORS = {_GEN: {"fn": gen_linear_shaft_support, "fidelity": "envelope",
+                     "description": "SK upright and SHF flanged linear shaft support envelopes", "params": _PARAMS}}
 
 # Independent drawing transcription for the spec gate. X, Y, Z, hole pitch,
 # clearance, flange thickness, then SK center/post or SHF OD/slit/pinch offset.
@@ -191,7 +171,7 @@ def _spec(params: dict) -> PartSpec:
     checks = [
         Invariant(("inner_loops", base), 2),
         Invariant(("inner_center", base, "Y"), 0, 0.02),
-        Invariant(("bore_count", "X"), 2),
+        Invariant(("bore_count", "X"), 0),
         Invariant(("bore_obstructed", "Z"), 0),
     ]
     if upright:
@@ -205,7 +185,7 @@ def _spec(params: dict) -> PartSpec:
         ])
         checks.extend([
             Invariant(("bore_center_offset", "Y", "X"), 0, 0.02),
-            Invariant(("section_gap", 0.99, "X"), 1.5 if d <= 16 else 2, 0.02),
+            Invariant(("inner_loops", 0.99), 0),
         ])
     else:
         od, slit, offset = extra

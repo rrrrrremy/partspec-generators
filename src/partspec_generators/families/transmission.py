@@ -413,26 +413,6 @@ RIGID_COUPLER_TABLE: dict[tuple[float, float], tuple[float, float]] = {
 }
 
 
-def _cut_clamp_stations(od: float, length: float, screw_offset: float) -> None:
-    # ISO 4762 M2/M3 head pockets and normal clearance, with tap-drill
-    # diameters on the opposite jaw. S is the X offset from the shaft axis.
-    slot, pocket, clearance, tap, seat_y = (
-        (0.5, 4.4, 2.4, 1.6, 2.0) if od == 15 else (0.8, 6.0, 3.4, 2.5, 2.8)
-    )
-    radius = od / 2
-    # Both halves share a longitudinal slit. Leave the -X spine intact.
-    with Locations((radius / 2, 0, length / 2)):
-        Box(radius, slot, length, mode=Mode.SUBTRACT)
-        Box(radius, od, slot, mode=Mode.SUBTRACT)
-    for station in range(4):
-        z = (station + 0.5) * length / 4
-        for diameter, low, high in (
-            (tap, -radius, 0), (clearance, 0, seat_y), (pocket, seat_y, radius)
-        ):
-            with Locations((screw_offset, (low + high) / 2, z)):
-                Cylinder(diameter / 2, high - low, rotation=(90, 0, 0), mode=Mode.SUBTRACT)
-
-
 def gen_rigid_coupler(bore_a_mm: float = 8.0, bore_b_mm: float = 8.0) -> tuple[Any, dict[str, Any]]:
     a, b = float(bore_a_mm), float(bore_b_mm)
     _require_finite(bore_a_mm=a, bore_b_mm=b)
@@ -445,19 +425,9 @@ def gen_rigid_coupler(bore_a_mm: float = 8.0, bore_b_mm: float = 8.0) -> tuple[A
         ("bore_a", a, 0.0, 17.5, "Z=0 end"),
         ("bore_b", b, 17.5, 17.5, "Z=35 end"),
     ]
-    clamp = key in CLAMP_SCREW_OFFSET
-    approximations = ["OD end chamfers", "Screw axial positions", "Threads represented by tap drills"]
-    if clamp:
-        approximations.extend(["Slot width", "Clamp slit and cross-cut layout",
-                               "Counterbore diameter and depth", "Screw clearance diameter"])
-        retention = "Four M2 clamp holes" if od == 15 else "Four M3 clamp holes (2.5 mm hex hardware)"
-        retention += " with counterbores and clamp slots"
-    else:
-        retention = "Four M4 set-screw holes in rows 90° apart"
     ports = []
     with BuildPart() as bp:
         Cylinder(radius=od / 2, height=length, align=(Align.CENTER, Align.CENTER, Align.MIN))
-        chamfer(bp.edges().filter_by(Plane.XY), length=0.3 if od == 15 else 0.5)
         for identifier, diameter, start, depth, end in sections:
             center = start + depth / 2
             with Locations((0, 0, center)):
@@ -465,22 +435,13 @@ def gen_rigid_coupler(bore_a_mm: float = 8.0, bore_b_mm: float = 8.0) -> tuple[A
             ports.append({"id": identifier, "kind": "shaft_bore", "center_mm": [0.0, 0.0, center],
                           "axis": [0.0, 0.0, 1.0], "diameter_mm": diameter, "length_mm": depth,
                           "spec": f"Ø{diameter:g} mm bore, {end}", "end": end})
-        if clamp:
-            _cut_clamp_stations(od, length, CLAMP_SCREW_OFFSET[key])
-        else:
-            # M4 × 0.7 tap drill from each outside surface into the shaft bore.
-            for z in (length / 5, 4 * length / 5):
-                with Locations((od / 4, 0, z)):
-                    Cylinder(1.65, od / 2, rotation=(0, 90, 0), mode=Mode.SUBTRACT)
-                with Locations((0, od / 4, z)):
-                    Cylinder(1.65, od / 2, rotation=(90, 0, 0), mode=Mode.SUBTRACT)
     shape = bp.part
     pid = f"rigid-coupler-{a:g}x{b:g}".replace(".", "p")
     return shape, {
         "part_id": pid,
         "name": f"Ruland {model} rigid coupling",
         "summary": f"Ø{od:g} mm OD × {length:g} mm with Ø{a:g} and Ø{b:g} mm shaft interfaces. "
-                   f"{retention}. Screws omitted.",
+                   "Retention hardware and cuts omitted.",
         "category": "motion",
         "subcategory": "shaft_coupler",
         "tags": ["coupler", "rigid-coupler", "shaft-coupling", "motion"],
@@ -493,8 +454,8 @@ def gen_rigid_coupler(bore_a_mm: float = 8.0, bore_b_mm: float = 8.0) -> tuple[A
                        "geometry_source": "PartSpec rigid coupling generator (build123d)",
                        "tolerance_mm": 0.05, "verified_at": utc_now_iso(),
                        "notes": "Ruland OD, length and bores. MCLX-8-6-F B1/B2 maximum shaft penetration is "
-                                "17.5 mm per end. " + retention + ". Screws omitted.",
-                       "approximated_features": approximations},
+                                "17.5 mm per end. Slits, screw holes and retention hardware omitted.",
+                       "geometry_fidelity": "envelope"},
         "frame": {"units": "mm", "handedness": "right",
                   "origin_definition": "Coupling axis +Z, end face at Z=0",
                   "primary_axis": "+Z", "mating_axis": "-Z"},
@@ -616,7 +577,6 @@ SPEC_RIGID: dict[tuple[float, float], tuple[float, float]] = {
     (8.0, 8.0): (24.0, 35.0),
 }
 RIGID_MODELS = {(5.0, 5.0): "MCLX-5-5-F", (6.0, 8.0): "MCLX-8-6-F", (8.0, 8.0): "MSCX-8-8-F"}
-CLAMP_SCREW_OFFSET = {(5.0, 5.0): 4.6, (6.0, 8.0): 9.0}
 SPEC_RIGID_SOURCE: dict[tuple[float, float], str] = {
     (5.0, 5.0): "https://mt.rsdelivers.com/product/ruland/mclx-5-5-f/ruland-mclx-5-5-f-rigid-shaft-coupling-15-mm-od-nm/0591750",
     (6.0, 8.0): "https://www.rxelectronics.ee/datasheet/73/mclx-8-6-f.pdf",
@@ -635,12 +595,9 @@ def rigid_coupler_spec(params: dict) -> PartSpec:
         Dimension("outside diameter Y", od, 0.05, url, 1, ("bounds", "Y")),
         Dimension("length", length, 0.05, url, 1, ("bounds", "Z")),
     ]
-    clamp = key in CLAMP_SCREW_OFFSET
     if a == b:
         dims.append(Dimension("through bore", a, 0.02, url, 1, ("bore_diameter", "Z")))
     else:
-        # The slit opens each bore. Measure across Y at X=0 on either side
-        # of the step, where the shaft clearance is the bore diameter.
         dims.extend((
             Dimension("bore A", a, 0.02, url, 1, ("section_clearance", 0.25, "Y", 0)),
             Dimension("bore B", b, 0.02, url, 1, ("section_clearance", 0.75, "Y", 0)),
@@ -649,12 +606,11 @@ def rigid_coupler_spec(params: dict) -> PartSpec:
     return PartSpec(tuple(dims), (
         Invariant(("closed_solids",), 1),
         Invariant(("solid_count",), 1),
-        Invariant(("inner_loops", 0.25), 0 if clamp else 1),
-        Invariant(("inner_loops", 0.75), 0 if clamp else 1),
+        Invariant(("inner_loops", 0.25), 1),
+        Invariant(("inner_loops", 0.75), 1),
         Invariant(("bore_count", "Z"), 1 if a == b else 2),
-        Invariant(("bore_count", "X"), 0 if clamp else 2),
-        # Each clamp screw has three cylinders: pocket, clearance and tap.
-        Invariant(("bore_count", "Y"), 12 if clamp else 2),
+        Invariant(("bore_count", "X"), 0),
+        Invariant(("bore_count", "Y"), 0),
     ))
 
 
@@ -690,9 +646,9 @@ GENERATORS = {
     },
     "rigid_coupler": {
         "fn": gen_rigid_coupler,
-        "description": "Ruland rigid coupling with clamp slots and screw holes or radial set-screw holes, screws omitted",
+        "description": "Ruland rigid coupling envelope with shaft bores",
         "params": {"bore_a_mm": "float", "bore_b_mm": "float"},
-        "fidelity": "detailed",
+        "fidelity": "envelope",
         "domain": {"cases": [{"bore_a_mm": [5.0], "bore_b_mm": [5.0]},
                              {"bore_a_mm": [6.0], "bore_b_mm": [8.0]},
                              {"bore_a_mm": [8.0], "bore_b_mm": [8.0]}],

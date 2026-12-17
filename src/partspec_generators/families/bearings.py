@@ -943,7 +943,8 @@ def _hk_spec(params: dict) -> PartSpec:
 
 
 def _linear_spec(params: dict) -> PartSpec:
-    kind, d, D, L, flange_d, _, _, _ = LINEAR_BUSHINGS[params["code"]]
+    kind, d, D, L, flange_d, flange_h, pitch, hole = LINEAR_BUSHINGS[params["code"]]
+    counter, depth = LINEAR_COUNTERBORES[hole]
     page = 37 if kind == "LMF" else 51
     return PartSpec(
         (
@@ -951,11 +952,17 @@ def _linear_spec(params: dict) -> PartSpec:
             Dimension("flange width X", flange_d, 0.03, THK_URL, page, ("bounds", "X")),
             Dimension("flange width Y", flange_d, 0.03, THK_URL, page, ("bounds", "Y")),
             Dimension("overall length", L, 0.03, THK_URL, page, ("bounds", "Z")),
+            Dimension("shaft bore", d, 0.02, THK_URL, page, ("inner_diameter", 0.5)),
+            Dimension("bolt circle", pitch, 0.02, THK_URL, page, ("bolt_circle", depth / (2 * L))),
+            Dimension("counterbore", counter, 0.02, THK_URL, page, ("bolt_diameter", (depth - 0.01) / L)),
+            Dimension("clearance bore", hole, 0.02, THK_URL, page, ("bolt_diameter", (depth + 0.01) / L)),
         ),
         (
             Invariant(("closed_solids",), 1),
             Invariant(("solid_count",), 1),
             Invariant(("inner_loops", 0.5), 1),
+            Invariant(("inner_loops", (flange_h - 0.01) / L), 5),
+            Invariant(("inner_loops", (flange_h + 0.01) / L), 1),
             # The shaft bore plus the four flange holes are through holes along Z.
             Invariant(("bore_count", "Z"), 5),
             Invariant(("closed_cavity", 0.5, 0.5, 0.5), 1),

@@ -150,6 +150,7 @@ def gen_rail_2040(length_mm=500):
         RAIL_DRAWING, RAIL_VENDOR, holes,
         "20 × 40 mm V-groove extrusion, with untapped core bores. Outer corner radii omitted.",
     )
+    manifest["provenance"]["approximated_features"] = ["Outer corner radii omitted"]
     for face in manifest["datums"]["mating_faces"]:
         face["contact_mm"] = [9.0, 0.0, face["origin_mm"][2]]
     return shape, manifest
@@ -206,13 +207,15 @@ def gen_gantry_plate(rail_width_mm=40):
               x, y, d, 3)
         for x, y, d in _plate_holes(rail_width_mm) if abs(x) == wheel_x and abs(y) == wheel_y
     ]
-    return plate.part, _manifest(
+    manifest = _manifest(
         f"vslot-gantry-plate-standard-{rail_width_mm}", f"V-slot Standard Gantry Plate for {rail_width_mm} mm Rail",
         "motion", "gantry_plate", "vslot_gantry_plate", {"rail_width_mm": rail_width_mm}, 3,
         PLATE_DRAWINGS[rail_width_mm], PLATE_VENDORS[rail_width_mm], holes,
         "Standard plate with fixed and eccentric wheel bores and the orthogonal mounting grid. "
         "Belt slots, corner rounds and the unconfirmed universal mounting bores are omitted.",
     )
+    manifest["provenance"]["approximated_features"] = ["Corner rounds omitted"]
+    return plate.part, manifest
 
 
 def _dimensions(primary, vendor, rows):

@@ -1,8 +1,8 @@
 """igus E-Z Chain articulated links. The channel runs along +Z and bends toward +Y."""
 
-from math import asin, ceil, cos, degrees, pi, sin
+from math import asin, ceil, cos, degrees, pi, sin, tan
 
-from build123d import Box, Compound, Plane, Pos, Rot, Solid
+from build123d import Compound, Plane, Polygon, Pos, Rot, extrude
 
 from ..domains import GENERATOR_DOMAINS
 from ..dimensions import Dimension, Invariant, PartSpec
@@ -30,50 +30,17 @@ def _variant(size):
     return LINKS[size]
 
 
-def _link(width, height, inner_w, inner_h, pitch, split):
-    # Each cheek occupies half the wall thickness. The incoming lug runs
-    # inside the outgoing socket, with the stud reaching through its bore.
-    x = inner_w / 2
-    t = (width - inner_w) / 4
-    r, pin = height / 2, 0.15 * height
-    mid = pitch / 2
-    bar = 0.36 * pitch
-    skin = (height - inner_h) / 2
-    relief = 0.12
+def _link(width, height, inner_w, inner_h, pitch, start=0, end=0):
+    # Cut adjacent clearance sections on the joint bisector. The miter
+    # follows the specified route without introducing a pin or a socket.
+    def prism(w, h):
+        y = h / 2
+        a, b = y * tan(start / 2), y * tan(end / 2)
+        section = Plane.YZ * Polygon((-y, -a), (y, a), (y, pitch - b),
+                                     (-y, pitch + b), align=None)
+        return extrude(section, amount=w / 2, both=True)
 
-    def disc(z, start, depth, radius):
-        return Solid.make_cylinder(radius, depth, Plane((start, 0, z), z_dir=(1, 0, 0)))
-
-    # The straight shoulder stops short of the swept corner at the tightest
-    # bend. The circular cut lets the next D-shaped cheek turn inside it.
-    stop = min(r + 0.1, 0.47 * pitch)
-
-    def cheek(start, depth, incoming):
-        end = 0 if incoming else pitch
-        opposite = pitch - end
-        centre = mid + (-stop if incoming else stop) / 2
-        wall = Pos(start + depth / 2, 0, centre) * Box(depth, height, pitch - stop)
-        return (wall + disc(end, start, depth, r)) - disc(opposite, start, depth, r + 0.18)
-
-    lug = cheek(x, t, True)
-    socket = cheek(x + t + relief, t - relief, False)
-    socket -= disc(pitch, x + t, t, pin + 0.25)
-    socket -= Solid.make_cone(pin + 0.25, pin + 0.65, 0.4,
-                              Plane((width / 2 - 0.4, 0, pitch), z_dir=(1, 0, 0)))
-    # A recessed thrust face leaves only the collar in contact at the joint.
-    root = Pos(x + t + relief / 2, 0, mid) * Box(relief, height, pitch - 2 * stop)
-    for z in (0, pitch):
-        root -= disc(z, x + t, relief, r + 0.18)
-    plate = lug + root + socket
-    plate += disc(0, x + t, relief, 0.3 * height)
-    plate += disc(0, x + t + relief, t - relief, pin)
-    y = (height - skin) / 2
-    bridge = Pos(0, y, mid) * Box(inner_w, skin, bar)
-    # +Y is inside the bend. Leave the outer fingers open for cable insertion.
-    fingers = Pos(0, -y, mid) * Box(inner_w, skin, bar)
-    fingers -= Pos(0, -y, mid) * Box(split, skin + 1, bar + 1)
-    latch = Pos(x - 0.55, -height / 2, mid) * Box(0.35, skin * 0.55, bar + 1)
-    return (bridge + plate + plate.mirror(Plane.YZ) + fingers - latch).solid()
+    return (prism(width, height) - prism(inner_w, inner_h)).solid()
 
 
 def _angles(n, pitch, radius):
@@ -116,21 +83,15 @@ def _build(size, count, radius=None):
         params.update(length_mm=count * pitch, bend_radius_mm=radius)
         label = f"{count} links R{radius}"
     generator = "drag_chain" if radius is not None else "drag_chain_link"
-    notes = ("Only the outer envelope, channel, pin pitch, bend radii and external bracket "
-             "hole patterns are sourced fit dimensions. Link details are cosmetic. "
-             "Bracket patterns project to the pin plane. No screw holes in the links.")
+    notes = ("Pitch-length clearance sections with a continuous channel. Hinge hardware, "
+             "insertion slots and crossbars omitted. Bracket patterns project to the pin plane.")
     manifest = layout_manifest(
         generator, params, f"igus-{code.lower()}-{label.replace(' ', '-').lower()}",
         f"igus {code} {size} mm E-Z cable drag chain {label}", "igus", _url(code),
         ["energy chain", "drag chain", "cable carrier", "igus", code, size, NOMINAL[size]],
         "First pin at channel centre", notes)
-    split = 5.5 if code.startswith("E06") else 1.5
     manifest["provenance"]["approximated_features"] = [
-        "Full-height side plates and D-shaped ends", "Overlapping hinge lugs and sockets",
-        "Pin bosses, socket bevels and clearances", "Recessed thrust collars and stop shoulders",
-        "Crossbar profiles and latch groove",
-        "Split fingers (E06 gap 5.5 mm per drawing, other gaps estimated)",
-    ]
+        "Mitered clearance sections omit individual hinge and crossbar details."]
     if radius is not None:
         manifest["supplier"]["mpn"] = f"{code}-{radius:03d}-0"
     datums = manifest["datums"]
@@ -140,9 +101,11 @@ def _build(size, count, radius=None):
     datums["mating_faces"].append({"id": "entry", "normal": [0, 0, -1],
                                     "origin_mm": point, "contact_mm": [(w + iw) / 4, 0, 0]})
     parts = []
-    link = _link(w, h, iw, ih, pitch, split)
     ports.append({"id": "pin_0", "axis": [1, 0, 0], "origin_mm": point})
     for i, angle in enumerate(angles):
+        start = angle - angles[i - 1] if i else 0
+        end = angles[i + 1] - angle if i + 1 < count else 0
+        link = _link(w, h, iw, ih, pitch, start, end)
         parts.append(Pos(*point) * Rot(X=-degrees(angle)) * link)
         axis = [0, sin(angle), cos(angle)]
         ports.append({"id": f"channel_{i}", "axis": axis, "origin_mm": point,
@@ -178,29 +141,26 @@ def _spec(params):
     rows = [("outer width", w, ("solid_bounds", "X"))]
     checks = [Invariant(("closed_solids",), 1), Invariant(("solid_count",), count)]
     if count == 1:
-        # Probe under a finger because the insertion split opens the channel.
-        gap = 5.5 if series == "E06" else 1.5
         rows.extend([("outer height", h, ("bounds", "Y")),
-                     ("pitch", pitch, ("arc_center_span", "X", "Z")),
-                     ("inner height", ih, ("section_clearance", 0.5, "Y", iw * 0.4)),
-                     ("inner width", iw, ("section_clearance", 0.5, "X", 0))])
-        if series == "E06":
-            rows.append(("crossbar gap", gap, ("section_clearance", 0.5, "X", -(h + ih) / 4)))
-        # The groove cuts 27.5% of the finger thickness.
-        removed = (gap + 0.35 * 0.275) * (h - ih) / 2
-        checks.extend([Invariant(("inner_loops", 0.5), 0),
-                       Invariant(("section_area", 0.5), w * h - iw * ih - removed, 0.001)])
+                     ("pitch", pitch, ("bounds", "Z")),
+                     ("inner height", ih, ("inner_bounds", 0.5, "Y")),
+                     ("inner width", iw, ("inner_bounds", 0.5, "X"))])
+        checks.append(Invariant(("inner_loops", 0.5), 1))
     else:
-        # The projected envelope is the pin path expanded by the cheek radius.
         angles = _angles(count, pitch, params["bend_radius_mm"])
         y = z = 0
-        r = h / 2
-        corners = [(-r, -r), (r, r)]
-        for a in angles:
-            y, z = y + pitch * sin(a), z + pitch * cos(a)
-            corners.extend(((y - r, z - r), (y + r, z + r)))
+        corners = []
+        # At a joint the outside edge follows the angle bisector.
+        for i in range(count + 1):
+            before, after = angles[max(0, i - 1)], angles[min(i, count - 1)]
+            axis = (before + after) / 2
+            reach = h / (2 * cos((after - before) / 2))
+            for r in (-reach, reach):
+                corners.append((y + r * cos(axis), z - r * sin(axis)))
+            y, z = y + pitch * sin(after), z + pitch * cos(after)
         for axis, coords in zip("YZ", zip(*corners)):
             checks.append(Invariant(("bounds", axis), max(coords) - min(coords), 0.001))
+        checks.append(Invariant(("solid_volume",), (w * h - iw * ih) * pitch, 0.001))
     return PartSpec(tuple(Dimension(name, value, 0.001, _url(series), 3, measure)
                           for name, value, measure in rows), tuple(checks))
 

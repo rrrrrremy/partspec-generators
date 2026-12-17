@@ -321,7 +321,7 @@ def gen_linear_bearing(code: str = "LM8UU") -> tuple[Shape, dict[str, Any]]:
         "standards": ["JIS B 1512", f"THK LM{cu[2:-2]} (388E LM table, PDF p.28)"],
         "supplier": {"name": "THK LM series compatible", "mpn": cu, "sku": None, "tier": "open_standard", "product_url": None, "datasheet_url": THK_LINEAR_URL, "unit_price_usd_est": 3.2},
         "license": _cc0_license(),
-        "provenance": {"verification_tier": "standard_parametric", "geometry_source": "PartSpec LM-UU linear bearing generator", "tolerance_mm": 0.02, "verified_at": utc_now_iso(), "notes": "THK 388E LM table gives the inscribed bore dr, outer diameter D and length L. Groove spacing B, width W, root diameter D1 and ball-circuit count follow NB/NSB LM-UU (https://nsb.com.tw/en/products/linearbearing/lm/). MISUMI LMU uses different groove spacing. OD chamfers, recessed black rubber seal profiles and shallow ball-return marks are approximated in one solid."},
+        "provenance": {"verification_tier": "standard_parametric", "geometry_source": "PartSpec LM-UU linear bearing generator", "tolerance_mm": 0.02, "verified_at": utc_now_iso(), "approximated_features": ["OD chamfers, seal profiles and shallow ball-return marks"], "notes": "THK 388E LM table gives the inscribed bore dr, outer diameter D and length L. Groove spacing B, width W, root diameter D1 and ball-circuit count follow NB/NSB LM-UU (https://nsb.com.tw/en/products/linearbearing/lm/). MISUMI LMU uses different groove spacing. OD chamfers, recessed black rubber seal profiles and shallow ball-return marks are approximated in one solid."},
         "frame": {"units": "mm", "handedness": "right", "origin_definition": "End face centered on shaft axis at (0,0,0), length along +Z", "primary_axis": "+Z", "mating_axis": "-Z"},
         "envelope": {"mass_g_est": round(float(shape.volume) * 0.006, 1), "critical_protrusions": []},
         "datums": {"mating_faces": [{"id": "end_min", "role": "retainer_seat", "origin_mm": [0.0, 0.0, 0.0], "normal": [0.0, 0.0, -1.0], "notes": "Snap-ring / shoulder seat."}], "mounting_holes": [{"id": "shaft_bore", "center_mm": [0.0, 0.0, length / 2.0], "axis": [0.0, 0.0, 1.0], "diameter_mm": bore, "depth_mm": length, "hole_type": "through", "thread_spec": None, "recommended_fastener": f"Ø{bore:g}mm h6 precision linear rod", "notes": "Sliding bore."}], "ports_and_shafts": []},
@@ -443,38 +443,12 @@ def gen_wago_221(code: str = "221-413") -> tuple[Shape, dict[str, Any]]:
     if code not in WAGO221_TABLE:
         raise ValueError(f"Unsupported Wago 221 code {code!r}")
     poles, w, d, h = WAGO221_TABLE[code]
-    pitch = w / poles
-    centers = [(i - (poles - 1) / 2) * pitch for i in range(poles)]
-    body_h = h - 1.6
-    entry_d, entry_depth, entry_z = 4.0, 11.0, body_h / 2
-    with BuildPart() as bp:
-        with BuildSketch():
-            RectangleRounded(w, d, 1.0)
-        extrude(amount=body_h)
-        with Locations(*[(x, (entry_depth - d) / 2, entry_z) for x in centers]):
-            Cylinder(entry_d / 2, entry_depth, rotation=(90, 0, 0), mode=Mode.SUBTRACT)
-
-        # Closed solid paddles with a rear grip lip.
-        with BuildSketch(Plane.XY.offset(body_h)):
-            with Locations(*[(x, 1.0) for x in centers]):
-                RectangleRounded(pitch - 0.8, 15.0, 1.0)
-        extrude(amount=1.2)
-        with BuildSketch(Plane.XY.offset(body_h + 1.2)):
-            with Locations(*[(x, 7.5) for x in centers]):
-                RectangleRounded(pitch - 1.6, 1.2, 0.5)
-        extrude(amount=0.4)
-    ports = [
-        {"id": f"wire_entry_{i}", "kind": "cable_port", "center_mm": [x, -d / 2, entry_z],
-         "axis": [0.0, -1.0, 0.0], "diameter_mm": entry_d, "length_mm": entry_depth,
-         "spec": "Wire entry for up to 4 mm² (approximate geometry)"}
-        for i, x in enumerate(centers, 1)
-    ]
-    shape = bp.part
+    shape = Box(w, d, h, align=(Align.CENTER, Align.CENTER, Align.MIN))
     pid = f"wago-{code}"
     return shape, {
         "part_id": pid,
         "name": f"Wago {code} {poles}-Way Lever-Nut Splicing Connector",
-        "summary": f"Closed-lever model of the Wago {code} {poles}-conductor compact lever nut (up to 4mm² / 12 AWG, 32A), from WAGO product data.",
+        "summary": f"Closed-lever clearance envelope of the Wago {code} {poles}-conductor compact lever nut (up to 4mm² / 12 AWG, 32A), from WAGO product data.",
         "category": "connectors",
         "subcategory": "splicing_connector",
         "tags": ["wago", "221", code, "lever-nut", "wiring", "terminal", "4wd", "enclosure"],
@@ -482,22 +456,16 @@ def gen_wago_221(code: str = "221-413") -> tuple[Shape, dict[str, Any]]:
         "supplier": {"name": "WAGO", "mpn": code, "sku": None, "tier": "clean_room_envelope", "product_url": f"https://www.wago.com/global/installation-terminal-blocks-and-connectors/compact-splicing-connector/p/{code}", "datasheet_url": None, "unit_price_usd_est": 0.45 * poles},
         "license": _cc0_license("Clean-room model from Wago 221 public catalog dimensions."),
         "provenance": {
-            "verification_tier": "datasheet_verified",
+            "verification_tier": "standard_parametric",
             "geometry_source": "WAGO Installation Connectors 2025, p. 15 (overall dimensions)",
             "tolerance_mm": 0.1, "verified_at": utc_now_iso(),
-            "notes": "Only W × D × H and pole count are verified. Internal clamps, test access and lever motion omitted.",
-            "approximated_features": [
-                "Housing height and rounded vertical edges.",
-                "Uniform lever and wire-entry pitch calculated as width divided by pole count.",
-                "Raised closed lever pads, forked arms, gaps and rear grip lips.",
-                "Wire-entry positions and cylindrical bores, 4 mm diameter by 11 mm deep.",
-            ],
+            "notes": "Catalogue W × D × H only. Wire entries, clamps, test access and lever details omitted.",
+            "geometry_fidelity": "envelope",
         },
-        "frame": {"units": "mm", "handedness": "right", "origin_definition": "Bottom face centered at (0,0,0); levers on +Z face, wire entry on -Y face", "primary_axis": "+Z", "mating_axis": "-Z"},
+        "frame": {"units": "mm", "handedness": "right", "origin_definition": "Bottom face centered at (0,0,0)", "primary_axis": "+Z", "mating_axis": "-Z"},
         "envelope": {"mass_g_est": round(poles * 0.85, 1), "critical_protrusions": []},
-        "datums": {"mating_faces": [{"id": "base_face", "role": "carrier_clip_seat", "origin_mm": [0.0, 0.0, 0.0], "normal": [0.0, 0.0, -1.0], "notes": "Bottom of the WAGO W x D x H envelope."}], "mounting_holes": [], "ports_and_shafts": ports},
+        "datums": {"mating_faces": [{"id": "base_face", "role": "envelope_base", "origin_mm": [0.0, 0.0, 0.0], "normal": [0.0, 0.0, -1.0], "notes": "Bottom of the WAGO W x D x H envelope."}], "mounting_holes": [], "ports_and_shafts": []},
         "keepout_zones": [],
-        "manufacturing_clearances": {"fdm_slip_offset_mm": 0.2, "fdm_press_offset_mm": 0.08, "cnc_slip_offset_mm": 0.1, "recommended_pocket_notes": f"Snap-fit carrier slot width: {w + 0.35:g}mm x depth {d + 0.35:g}mm."},
         "parametric": {"generator": "wago_221", "params": {"code": code}},
     }
 
@@ -816,6 +784,7 @@ def _lead_screw_manifest(code: str, length_mm: float, shape: Shape) -> dict[str,
             "geometry_source": "PartSpec trapezoidal lead screw generator (build123d)",
             "tolerance_mm": 0.1,
             "verified_at": utc_now_iso(),
+            "approximated_features": ["Major-diameter cylinder omits thread crest and root detail"],
             "notes": f"Plain Ø{major:g} mm major-diameter envelope, cut to length. The {code} thread ({pitch:g} mm pitch, {starts} start{'s' if starts > 1 else ''}, {lead:g} mm lead) is a designation only; the helical groove is omitted. Use the screw axis and end-face datums for assembly.",
         },
         "frame": {"units": "mm", "handedness": "right", "origin_definition": "Screw axis is +Z through (0,0); the first end face is at Z=0", "primary_axis": "+Z", "mating_axis": "-Z"},

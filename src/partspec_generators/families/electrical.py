@@ -33,10 +33,6 @@ from ..dimensions import Dimension, Invariant, PartSpec
 RTECH_5X20 = "https://static.rapidonline.com/pdf/597239_v1.pdf"
 LF_ATO = ("http://web.archive.org/web/20251008181718id_/https://www.littelfuse.com/"
           "assetdocs/littelfuse-datasheet-ato?assetguid=bba6ed2a-96e5-4b07-ab5d-0e8d267c0bd1")
-LF_MICRO2 = ("https://www.littelfuse.com/assetdocs/littelfuse-datasheet-327-micro2"
-             "?assetguid=a43b3ed7-5f7d-40ea-888f-4a2d42aeebe8")
-LF_MICRO3 = ("https://www.littelfuse.com/assetdocs/littelfuse-datasheet-micro3"
-             "?assetguid=576aad81-c744-49f8-a865-1abea020c6a9")
 LF_MINI = ("http://web.archive.org/web/20260412223131id_/https://www.littelfuse.com/"
            "assetdocs/littelfuse_datasheet_297_mini32v.pdf"
            "?assetguid=42c9dd21-a88e-4328-8e67-2f832444faf1")
@@ -248,26 +244,13 @@ def _din_spec(params: dict) -> PartSpec:
 
 # size: overall width, thickness, height, blade count
 BLADE_FUSE = {
-    "micro2": (9.1, 3.8, 15.3, 2),
-    "micro3": (14.4, 4.2, 18.0, 3),
     "mini": (10.9, 3.8, 16.3, 2),
     "regular": (19.1, 5.1, 18.8, 2),
     "maxi": (29.2, 8.9, 34.3, 2),
 }
 
-# Projection below housing, blade width, sheet thickness, centre pitch (mm).
-BLADE_TERMINALS = {
-    "micro2": (7.4, 2.8, 0.8, 5.0),
-    "micro3": (7.4, 2.8, 0.8, 5.0),
-    "mini": (7.5, 2.8, 0.81, 8.1),
-    "regular": (6.4, 5.2, 0.65, 9.3),
-    "maxi": (12.7, 8.0, 0.8, 21.2),
-}
-
 # Trade names agents search for: ATO/ATC = regular, APM/ATM = mini, APX = maxi.
 BLADE_FUSE_ALIAS = {
-    "micro2": "Micro2 ATR/APT",
-    "micro3": "Micro3 ATL",
     "mini": "Mini APM/ATM",
     "regular": "Regular ATO/ATC/APR",
     "maxi": "Maxi APX",
@@ -277,42 +260,8 @@ BLADE_FUSE_ALIAS = {
 def gen_blade_fuse(size: str = "regular") -> tuple[Any, dict]:
     if size not in BLADE_FUSE:
         raise ValueError(f"Unsupported blade fuse size {size!r}")
-    w, t, h, count = BLADE_FUSE[size]
-    length, width, sheet, pitch = BLADE_TERMINALS[size]
-    centers = [(i - (count - 1) / 2) * pitch for i in range(count)]
-    half = width / 2
-    cap = (h - length) * 0.15
-    base = (Align.CENTER, Align.CENTER, Align.MIN)
-    with BuildPart() as fuse:
-        with Locations((0, 0, length)):
-            Box(w, t * 0.85, h - length - cap, align=base)
-        with Locations((0, 0, h - cap)):
-            Box(w, t, cap, align=base)
-        with Locations(*[(x, 0, h - cap / 2) for x in centers]):
-            Box(width / 2, t / 3, cap, align=base, mode=Mode.SUBTRACT)
-        with BuildSketch(Plane.XZ):
-            with Locations(*[(x, 0) for x in centers]):
-                Polygon((-half, length), (-half, 1), (-half + 0.5, 0),
-                        (half - 0.5, 0), (half, 1), (half, length), align=None)
-        extrude(amount=sheet / 2, both=True)
-
-    ports = [
-        {"id": f"blade_{i}", "kind": "blade_terminal", "axis": [0, 0, -1],
-         "center_mm": [x, 0, length / 2], "length_mm": length,
-         "width_mm": width, "thickness_mm": sheet,
-         "spec": f"{width:g} x {sheet:g} mm flat blade"}
-        for i, x in enumerate(centers, 1)
-    ]
-    approximations = [
-        "Simplified solid housing with estimated cap height, shoulder depth and test-point pockets.",
-        "Internal fuse links, moulding details and stamped blade reliefs omitted.",
-    ]
-    if size in ("micro2", "micro3"):
-        approximations.append(f"Unsourced housing thickness of {t:g} mm.")
-    else:
-        approximations.append("Assumed 0.5 x 1 mm blade tip chamfers.")
-    if size == "regular":
-        approximations.append("Blade projection scaled from drawing (~6.4 mm), giving ~12.4 mm housing height.")
+    w, t, h, _ = BLADE_FUSE[size]
+    fuse = Box(w, t, h, align=(Align.CENTER, Align.CENTER, Align.MIN))
     alias = BLADE_FUSE_ALIAS[size]
     pid = f"blade-fuse-{size}"
     manifest = _manifest(
@@ -326,21 +275,19 @@ def gen_blade_fuse(size: str = "regular") -> tuple[Any, dict]:
         standards=["ISO 8820-3"],
         supplier="Generic automotive blade fuse", mpn=alias,
         supplier_tier="clean_room_envelope", price=0.3,
-        notes="Blade geometry follows Littelfuse catalogue dimensions. Blade tips lie on Z=0.",
+        notes="Littelfuse overall dimensions only. Blade tip plane at Z=0.",
         origin="Overall base plane on Z=0, outline extends +Z, centred on X=Y=0",
-        generator="blade_fuse", params={"size": size}, ports=ports, mass_g=1.0,
-        fidelity_note="Housing and flat terminals form one solid. Internal construction is omitted.",
+        generator="blade_fuse", params={"size": size}, ports=[], mass_g=1.0,
+        fidelity_note="Blade projections, terminal interfaces and cap detail omitted.",
         clearance_notes="Use the outline for layout. Use the manufacturer drawing for socket design.",
     )
     manifest["license"] = _license("Clean-room blade fuse based on Littelfuse drawings.")
-    manifest["provenance"]["approximated_features"] = approximations
+    manifest["provenance"]["geometry_fidelity"] = "envelope"
     manifest["supplier"]["datasheet_url"] = BLADE_FUSE_DRAWINGS[size]
-    return fuse.part, manifest
+    return fuse, manifest
 
 
 BLADE_FUSE_DRAWINGS = {
-    "micro2": LF_MICRO2,
-    "micro3": LF_MICRO3,
     "mini": LF_MINI,
     "regular": LF_ATO,
     "maxi": LF_MAXI,
@@ -355,12 +302,8 @@ def _blade_fuse_spec(params: dict) -> PartSpec:
         Dimension("overall width", w, 0.3, url, 2, ("bounds", "X")),
         Dimension("overall height", h, 0.5, url, 2, ("bounds", "Z")),
     ]
-    checks = _closed()
-    if size in ("micro2", "micro3"):
-        checks += (Invariant(("bounds", "Y"), t, 0.01),)
-    else:
-        dims.append(Dimension("overall thickness", t, 0.3, url, 2, ("bounds", "Y")))
-    return PartSpec(tuple(dims), checks)
+    dims.append(Dimension("overall thickness", t, 0.3, url, 2, ("bounds", "Y")))
+    return PartSpec(tuple(dims), _closed())
 
 
 # ---------------------------------------------------------------------------
@@ -423,9 +366,9 @@ GENERATORS = {
     },
     "blade_fuse": {
         "fn": gen_blade_fuse,
-        "description": "Automotive blade fuse (ISO 8820-3: micro2, micro3, mini, regular, maxi)",
+        "description": "Automotive blade fuse envelope (ISO 8820-3: mini, regular, maxi)",
         "params": {"size": sorted(BLADE_FUSE)},
-        "fidelity": "detailed",
+        "fidelity": "envelope",
     },
     "cartridge_fuse": {
         "fn": gen_cartridge_fuse,
