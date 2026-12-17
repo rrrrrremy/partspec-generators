@@ -30,6 +30,7 @@ from build123d import (
 from ..generators_extended import GT2_PITCH, GT2_PROFILE_URL, GT2_TOOTH_HEIGHT, _gt2_inner_wire
 from ..metadata import utc_now_iso
 from ..dimensions import Dimension, Invariant, PartSpec
+from ._spline import ROWS as SPLINE_ROWS, gen_spline_shaft, spline_spec
 from ._freewheel import ROWS as FREEWHEEL_ROWS, freewheel_spec, gen_one_way_bearing
 from ._universal import ROWS as JOINT_ROWS, gen_universal_joint, joint_spec
 from ._jaw import ROWS as JAW_ROWS, gen_jaw_coupling, jaw_spec
@@ -635,6 +636,12 @@ def timing_pulley_domain() -> dict:
 
 
 GENERATORS = {
+    "spline_shaft": {
+        "fn": gen_spline_shaft,
+        "description": "ISO 14 straight-sided spline shaft (splined shaft), light and medium series, cut to length",
+        "params": {"size": list(SPLINE_ROWS), "length_mm": "float (0 < length_mm <= 6000)"},
+        "fidelity": "detailed",
+    },
     "one_way_bearing": {
         "fn": gen_one_way_bearing,
         "description": "One-way bearing / freewheel, HF and HFL drawn cup roller clutches or plain CSK sprag ball bearings",
@@ -686,6 +693,7 @@ GENERATORS = {
 }
 
 SPEC_TABLES = {
+    "spline_shaft": spline_spec,
     "one_way_bearing": freewheel_spec,
     "universal_joint": joint_spec,
     "jaw_coupling": jaw_spec,

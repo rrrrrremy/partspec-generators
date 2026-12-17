@@ -14,6 +14,14 @@ a shared registry.
 
 
 GENERATOR_DOMAINS = {
+    "spline_shaft": {"cases": [{"size": [
+        "6x11x14", "6x13x16", "6x16x20", "6x18x22", "6x21x25", "6x23x26",
+        "6x23x28", "6x26x30", "6x26x32", "6x28x32", "6x28x34", "8x32x36",
+        "8x32x38", "8x36x40", "8x36x42", "8x42x46", "8x42x48", "8x46x50",
+        "8x46x54", "8x52x58", "8x52x60", "8x56x62", "8x56x65", "8x62x68",
+        "8x62x72", "10x72x78", "10x72x82", "10x82x88", "10x82x92", "10x92x98",
+        "10x92x102", "10x102x108", "10x102x112", "10x112x120", "10x112x125",
+    ]}], "source": "ISO 14:1982 Table 1 p. 1, custom cut length counted once."},
     "one_way_bearing": {"cases": [{"size": [
         "HF0406", "HF0612", "HF0812", "HF1012", "HF1216", "HF1416",
         "HF1616", "HF1816", "HF2016", "HF2520", "HF3020", "HF3520",
