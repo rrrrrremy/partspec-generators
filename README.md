@@ -2,7 +2,7 @@
 
 Build 73 kinds of mechanical parts locally with Python 3.11+ and build123d. The package contains the dimensions and drawing references it needs. Generation works offline.
 
-Install in a fresh virtual environment with `python -m pip install git+https://github.com/rrrrrremy/partspec-generators`, or run `python -m pip install .` from a checkout.
+Install in a fresh virtual environment with `python -m pip install partspec-generators`.
 
 ```python
 from build123d import Pos
