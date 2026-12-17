@@ -1,4 +1,4 @@
-"""Transmission family: timing pulleys, spur gears and rigid couplings.
+"""Transmission family: timing pulleys, spur gears, sprockets and rigid couplings.
 
 Except for grooved GT2-2M, MXL and XL stock, timing pulleys are clearance envelopes. Spur gears
 use the unshifted ISO 53 rack; bore and face width are custom dimensions.
@@ -30,6 +30,7 @@ from build123d import (
 from ..generators_extended import GT2_PITCH, GT2_PROFILE_URL, GT2_TOOTH_HEIGHT, _gt2_inner_wire
 from ..metadata import utc_now_iso
 from ..dimensions import Dimension, Invariant, PartSpec
+from ._sprocket import CHAINS, gen_sprocket, sprocket_spec
 
 
 def _cc0_license(attr: str = "Generated from public engineering standards by PartSpec.") -> dict[str, Any]:
@@ -629,7 +630,14 @@ def timing_pulley_domain() -> dict:
                           "belt_width_mm": PULLEY_BELT_WIDTHS})
     return {"cases": cases, "source": "York, Pfeifer and Grob stock OD rows with custom bore and cut width."}
 
+
 GENERATORS = {
+    "sprocket_iso606": {
+        "fn": gen_sprocket,
+        "description": "ISO 606 simplex roller-chain plate sprocket (chainring), B series or ANSI, custom bore",
+        "params": {"chain": list(CHAINS), "teeth": "int (9–60)", "bore_mm": "float"},
+        "fidelity": "detailed",
+    },
     "timing_pulley_std": {
         "fn": gen_timing_pulley,
         "description": "GT2-2M, MXL and XL grooved pulley stock, smooth envelopes for other profiles, custom bore and cut width",
@@ -657,6 +665,7 @@ GENERATORS = {
 }
 
 SPEC_TABLES = {
+    "sprocket_iso606": sprocket_spec,
     "timing_pulley_std": timing_pulley_spec,
     "spur_gear_iso": spur_gear_spec,
     "rigid_coupler": rigid_coupler_spec,

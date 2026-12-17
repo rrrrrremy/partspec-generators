@@ -14,6 +14,8 @@ a shared registry.
 
 
 GENERATOR_DOMAINS = {
+    "sprocket_iso606": {"cases": [{"chain": ["05B", "06B", "08B", "10B", "12B", "#25", "#35", "#40", "#50", "#60"], "teeth": [15], "bore_mm": [10]}],
+                        "source": "ISO 606:2004 Table 1 and §§5.3–5.6. Default teeth and bore from iwis 81005361."},
     "anderson_powerpole_pak": {'cases': [{'shell': ['plug', 'receptacle']}], 'source': 'Plug or receptacle shell.'},
     "anderson_pp120": {'cases': [{'pair': [False, True]}], 'source': 'Single housing or the mated pair.'},
     "anderson_pp180": {'cases': [{'pair': [False, True]}], 'source': 'Single housing or the mated pair.'},
