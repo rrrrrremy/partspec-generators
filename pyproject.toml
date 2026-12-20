@@ -4,13 +4,44 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "partspec-generators"
-version = "0.1.6"
+version = "0.1.7"
 description = "Local parametric mechanical parts and mounting datums for build123d"
 readme = "README.md"
+authors = [{ name = "The PartSpec team" }]
 license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.11"
+keywords = [
+  "cad",
+  "build123d",
+  "step",
+  "parametric",
+  "mechanical-engineering",
+  "opencascade",
+  "fasteners",
+  "bearings",
+  "mcp",
+  "ai-agents",
+  "partspec",
+]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "Intended Audience :: Manufacturing",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Scientific/Engineering",
+]
 dependencies = ["build123d==0.13.0", "cadquery-ocp-novtk==8.0.1.1.0", "numpy>=2"]
+
+[project.urls]
+Homepage = "https://partspec.dev"
+Catalog = "https://partspec.dev/catalog"
+MCP = "https://github.com/rrrrrremy/partspec-mcp"
+Documentation = "https://partspec.dev/llms.txt"
+Repository = "https://github.com/rrrrrremy/partspec-generators"
+Issues = "https://github.com/rrrrrremy/partspec-generators/issues"
 
 [project.optional-dependencies]
 test = ["pytest>=8"]

@@ -27,6 +27,21 @@ The four families that require a model number use the first listed drawing when 
 
 Envelopes approximate external dimensions and placement. Details such as threads, rolling elements or contact cavities may be simplified or omitted. Check the cited drawing for the selected variant before relying on a fit.
 
+## Full catalog, BOM checks, and MCP server
+
+This package builds 78 parametric generator families offline. The hosted [PartSpec](https://partspec.dev) hub serves those 78 generators plus 2 additional generators, `axial_fan` and `hex_standoff`, for 80 in total. It also hosts 13,635 STEP models, 1,419 default trusted CC0-1.0 parts, BOM fit checks, and `place_part` placement code.
+
+Connect an AI agent over Streamable HTTP with no API key:
+
+- Hosted MCP endpoint: `https://mcp.partspec.dev/mcp`
+- Claude Code: `claude mcp add --transport http partspec https://mcp.partspec.dev/mcp`
+- Codex: `codex mcp add partspec --url https://mcp.partspec.dev/mcp`
+- Companion MCP repository and agent skill: `https://github.com/rrrrrremy/partspec-mcp`
+
+## Disambiguation
+
+PartSpec CAD, published across `partspec.dev`, `partspec-generators`, and `partspec-mcp`, is a STEP parts catalog and parametric generator suite. It is unaffiliated with `heibench/partspec`, the CAD-as-code verification tool published on PyPI as `partspec`.
+
 ## Testing
 
 Run `python -m pip install '.[test]'` and `python -m pytest tests` from this directory. The tests build every default sequentially and compare its bounds and volume to the original implementation on the pinned CAD stack.
